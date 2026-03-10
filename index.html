@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matematik Dünyası - Şerife Kara</title>
+    <style>
+        body { margin: 0; font-family: sans-serif; height: 100vh; display: flex; justify-content: center; align-items: center; background-color: #fab1a0; transition: background 0.5s; overflow: hidden; }
+        .card { background: rgba(255, 255, 255, 0.9); padding: 20px; border-radius: 20px; width: 320px; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .hidden { display: none; }
+        input { width: 90%; padding: 10px; font-size: 20px; text-align: center; border-radius: 10px; border: 1px solid #ccc; margin: 10px 0; }
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 10px 0; }
+        button { padding: 10px; border: none; border-radius: 8px; cursor: pointer; background: #6c5ce7; color: white; font-weight: bold; }
+        .btn-func { background: #fdcb6e; color: black; }
+        .btn-skip { background: #e17055; }
+        .flowers { position: absolute; top:0; left:0; width: 100%; height: 100%; pointer-events: none; }
+        .flower { position: absolute; font-size: 30px; animation: move 8s linear infinite; }
+        @keyframes move { from { transform: translateY(110vh); } to { transform: translateY(-20vh); } }
+    </style>
+</head>
+<body>
+    <div class="flowers" id="flowers"></div>
+
+    <div id="start" class="card">
+        <h1>Matematik Dünyasına Hoş Geldiniz</h1>
+        <p><b>Şerife Kara</b><br>11 Bilişim</p>
+        <button onclick="startGame()">Oyuna Başla</button>
+    </div>
+
+    <div id="game" class="card hidden">
+        <div id="status">Soru: 1/100 | Süre: 60</div>
+        <h3 id="question">?</h3>
+        <input type="text" id="answer" readonly>
+        <div class="numpad" id="pad"></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
+            <button class="btn-func" onclick="del()">Sil</button>
+            <button class="btn-skip" onclick="skip()">Geç</button>
+        </div>
+        <button onclick="check()" style="width: 100%; margin-top:5px;">Gönder</button>
+        <button onclick="hint()" class="btn-func" style="width: 100%; margin-top:5px;">İpucu</button>
+        <p id="feedback"></p>
+    </div>
+
+    <div id="result" class="card hidden">
+        <h2>Oyun Bitti!</h2>
+        <p id="stats"></p>
+        <button onclick="location.reload()">Başa Dön</button>
+    </div>
+
+    <script>
+        let c=0, w=0, s=0, lvl=0, timer, ans, hintText;
+        const colors = ['#fab1a0', '#ffeaa7', '#55efc4', '#81ecec', '#a29bfe'];
+        
+        // Çiçek oluştur
+        for(let i=0; i<10; i++){
+            let f=document.createElement('div'); f.className='flower'; f.innerText='🌸';
+            f.style.left=Math.random()*90+'%'; f.style.animationDelay=Math.random()*5+'s';
+            document.getElementById('flowers').appendChild(f);
+        }
+
+        // Numpad
+        for(let i=1; i<=9; i++){
+            let b=document.createElement('button'); b.innerText=i;
+            b.onclick=()=>document.getElementById('answer').value+=i;
+            document.getElementById('pad').appendChild(b);
+        }
+        let z=document.createElement('button'); z.innerText='0';
+        z.onclick=()=>document.getElementById('answer').value+='0';
+        document.getElementById('pad').appendChild(z);
+
+        function startGame(){ 
+            document.getElementById('start').classList.add('hidden');
+            document.getElementById('game').classList.remove('hidden');
+            next(); 
+        }
+
+        function next(){
+            if(lvl>=100){ showResult(); return; }
+            lvl++;
+            document.body.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+            
+            // Rastgele problem
+            if(Math.random() > 0.5){
+                let a=Math.floor(Math.random()*10)+1, b=Math.floor(Math.random()*15)+5;
+                document.getElementById('question').innerText = `x + ${a} = ${b}`;
+                ans = b-a;
+                hintText = `Denklemi çözmek için ${b} sayısından ${a} çıkarman yeterli.`;
+            } else {
+                let a=Math.floor(Math.random()*4)+2, b=Math.floor(Math.random()*5)+1;
+                document.getElementById('question').innerText = `Bir sayının ${a} katının ${b} fazlası ${a*2+b} eder. Bu sayı kaçtır?`;
+                ans = 2;
+                hintText = `Denklemin: ${a}x + ${b} = ${a*2+b}. Önce ${b} fazlasını çıkar, sonra ${a}'ya böl.`;
+            }
+            
+            document.getElementById('answer').value = "";
+            document.getElementById('status').innerText = `Soru: ${lvl}/100 | Süre: 60`;
+            resetTimer();
+        }
+
+        function resetTimer(){
+            let t=60; clearInterval(timer);
+            timer = setInterval(()=>{
+                t--;
+                document.getElementById('status').innerText = `Soru: ${lvl}/100 | Süre: ${t}`;
+                if(t<=0){ w++; next(); }
+            }, 1000);
+        }
+
+        function del(){ document.getElementById('answer').value = document.getElementById('answer').value.slice(0,-1); }
+        function skip(){ s++; next(); }
+        function hint(){ alert(hintText); }
+        function check(){
+            if(document.getElementById('answer').value == ans){ c++; alert("Doğru! 🎉"); }
+            else { w++; alert("Yanlış! 😡"); }
+            next();
+        }
+        function showResult(){
+            document.getElementById('game').classList.add('hidden');
+            document.getElementById('result').classList.remove('hidden');
+            document.getElementById('stats').innerText = `Doğru: ${c} | Yanlış: ${w} | Boş/Geç: ${s}`;
+        }
+    </script>
+</body>
+</html>
